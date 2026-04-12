@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 # ── Config ──────────────────────────────────────────
 TOKEN = os.environ['DISCORD_TOKEN']
-CHECKIN_CHANNEL = os.environ.get('CHANNEL_NAME', 'daily-challenge')
+CHECKIN_CHANNEL = os.environ.get('CHANNEL_NAME', 'daily-practice-and-challenge')
 REMINDER_HOUR = 1   # 1am UTC = 9pm ET
 
 DATA_FILE = 'checkins.json'
@@ -34,15 +34,14 @@ def save_data(data):
 async def on_member_join(member):
     try:
         await member.send(
-            f"Hey {member.display_name}! 🌱 Welcome to Oaken!\n\n"
+            f"Hey {member.display_name}! 🌱 Welcome to Oaken!\n"
             f"You just joined the 7-Day Speaking Challenge community.\n\n"
             f"Here's how to start:\n"
-            f"1️⃣ Open the app → https://tc3474-png.github.io/oaken-7day-challenge-v3/oaken-7day-challenge-v3.html\n"
+            f"1️⃣ Open the app → https://challenge.oakenspeak.com/\n"
             f"2️⃣ Pick your forest companion (Fern 🦊 Bramble 🐰 Willow 🦉 Maple 🦌 Hazel 🦔)\n"
-            f"3️⃣ Speak for 30-60 sec on today's prompt\n"
-            f"4️⃣ Screenshot your card → post in #daily-challenge!\n\n"
-            f"Complete all 7 → earn a gift card 🎁\n"
-            f"Questions? Drop them in #questions. Rooting for you! 🌳"
+            f"3️⃣ Speak for 30-60 sec on today's prompt, save the recording\n"
+            f"4️⃣ Drop your Achievement card, completion message, and recording in 💬daily-practice-and-challenge\n\n"
+            f"Complete all 7 → earn a gift card 🎁"
         )
         print(f"✅ Welcome DM sent to {member.display_name}")
     except discord.Forbidden:
@@ -54,7 +53,7 @@ async def on_message(message):
     if message.author.bot:
         return
 
-    if message.channel.name == CHECKIN_CHANNEL:
+    if isinstance(message.channel, discord.TextChannel) and message.channel.name == CHECKIN_CHANNEL:
         data = load_data()
         uid = str(message.author.id)
         now = datetime.now(timezone.utc).isoformat()
@@ -101,8 +100,8 @@ async def daily_reminder():
                     f"Hey {info['name']}! 🌿\n\n"
                     f"Your forest companion misses you — you're on Day {day_count} of the Oaken challenge!\n\n"
                     f"Just 30 seconds today. That's all.\n"
-                    f"👉 https://tc3474-png.github.io/oaken-7day-challenge-v3/oaken-7day-challenge-v3.html\n\n"
-                    f"Post your card in #daily-challenge when you're done 🌱"
+                    f"👉 https://challenge.oakenspeak.com/\n\n"
+                    f"Post your card in 💬daily-practice-and-challenge when you're done 🌱"
                 )
                 data[uid]['reminded'] = True
                 reminded_count += 1
@@ -147,10 +146,29 @@ async def nudge(ctx, member: discord.Member):
             f"Hey {member.display_name}! 🌱\n\n"
             f"Roxanne from Oaken here — just checking in!\n"
             f"You're on Day {day_count} of the challenge. Your companion is waiting 🦊\n\n"
-            f"👉 https://tc3474-png.github.io/oaken-7day-challenge-v3/oaken-7day-challenge-v3.html\n\n"
-            f"How's it going? Drop your card in #daily-challenge!"
+            f"👉 https://challenge.oakenspeak.com/\n\n"
+            f"How's it going? Drop your card in 💬daily-practice-and-challenge!"
         )
         await ctx.send(f"✅ Nudge sent to {member.display_name}!")
+    except Exception as e:
+        await ctx.send(f"❌ Could not DM {member.display_name}: {e}")
+
+@bot.command(name='test_reminder')
+@commands.has_permissions(administrator=True)
+async def test_reminder(ctx, member: discord.Member):
+    """Send a test reminder DM to a specific user: !test_reminder @username"""
+    try:
+        data = load_data()
+        uid = str(member.id)
+        day_count = len(data.get(uid, {}).get('checkins', []))
+        await member.send(
+            f"Hey {member.display_name}! 🌿\n\n"
+            f"Your forest companion misses you — you're on Day {day_count} of the Oaken challenge!\n\n"
+            f"Just 30 seconds today. That's all.\n"
+            f"👉 https://challenge.oakenspeak.com/\n\n"
+            f"Post your card in 💬daily-practice-and-challenge when you're done 🌱"
+        )
+        await ctx.send(f"✅ Test reminder sent to {member.display_name}!")
     except Exception as e:
         await ctx.send(f"❌ Could not DM {member.display_name}: {e}")
 
